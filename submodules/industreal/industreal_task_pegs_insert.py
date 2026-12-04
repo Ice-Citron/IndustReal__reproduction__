@@ -652,10 +652,10 @@ class IndustRealTaskPegsInsert(IndustRealEnvPegs, FactoryABCTask):
             curr_curriculum_disp_range = (
                 self.curr_max_disp - self.cfg_task.rl.curriculum_height_bound[0]
             )
-            self.curriculum_disp = self.cfg_task.rl.curriculum_height_bound[
-                0
-            ] + curr_curriculum_disp_range * (
-                torch.rand((self.num_envs,), dtype=torch.float32, device=self.device)
+            self.curriculum_disp = (
+                self.cfg_task.rl.curriculum_height_bound[0] # -10mm
+                + curr_curriculum_disp_range                # 15 mm
+                * torch.rand((self.num_envs,), dtype=torch.float32, device=self.device)
             )
 
             # Generate plug pos noise
@@ -681,11 +681,11 @@ class IndustRealTaskPegsInsert(IndustRealEnvPegs, FactoryABCTask):
         socket_top_height = self.socket_pos[:, 2] + self.socket_heights
         plug_partial_insert_idx = np.argwhere(
             self.plug_pos[:, 2].cpu().numpy() > socket_top_height.cpu().numpy()
-        ).squeeze()
+        ).squeeze() # [[3], [5], [7], [127]] -> [3, 5, 7, 127]
         self.plug_pos[plug_partial_insert_idx, :2] += self.plug_pos_xy_noise[
             plug_partial_insert_idx
         ]
-
+        # [[0.0, 0.0, 0.383, 0.924], ...] -> [[0.0, 0.0, 0.0, 1.0], ...]
         self.plug_quat[:, :] = self.identity_quat.clone()
 
         # Stabilize plug
